@@ -282,10 +282,24 @@ void setup() {
 
   WiFi.mode(WIFI_STA);
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+
+  lcd.clear();
+  lcd.setCursor(0, 0);
+  lcd.print("Connecting...");
+  lcd.setCursor(0, 1);
+  lcd.print(String(WIFI_SSID).substring(0, LCD_COLS));
+
   Serial.print("Connecting to Wi-Fi");
+  int dotCount = 0;
   while (WiFi.status() != WL_CONNECTED) {
     delay(500);
     Serial.print(".");
+    dotCount = (dotCount + 1) % 4;
+    lcd.setCursor(13, 0);
+    if (dotCount == 0) lcd.print("   ");
+    else if (dotCount == 1) lcd.print(".  ");
+    else if (dotCount == 2) lcd.print(".. ");
+    else lcd.print("...");
   }
   Serial.println();
   Serial.print("Connected. IP address: ");
