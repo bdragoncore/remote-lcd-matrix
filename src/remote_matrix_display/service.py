@@ -66,3 +66,12 @@ class DisplayService:
             raise httpx.HTTPStatusError(
                 msg, request=exc.request, response=getattr(exc, "response", None)
             ) from exc
+
+    async def print_text(self, text: str, speed: int = 0, clear: bool = False) -> dict:
+        try:
+            return await self._esp32.print_text(text, speed, clear)
+        except httpx.HTTPError as exc:
+            msg = f"ESP32 unreachable: {exc}"
+            raise httpx.HTTPStatusError(
+                msg, request=exc.request, response=getattr(exc, "response", None)
+            ) from exc

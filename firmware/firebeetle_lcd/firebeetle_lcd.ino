@@ -62,6 +62,14 @@ struct ScrollState {
 
 ScrollState scroll[LCD_ROWS] = {{false, "", 0, 300, 0}, {false, "", 0, 300, 0}};
 
+// ── Typewriter / print-stream state ──────────────────────────────
+int curRow = 0;
+int curCol = 0;
+String typeBuf = "";
+bool typingActive = false;
+unsigned long typeSpeed = 0;
+unsigned long typeLast = 0;
+
 // ── Helpers ────────────────────────────────────────────────────────
 
 String pad20(const String &s) {
@@ -142,6 +150,64 @@ void renderScroll() {
       lcd.print(scroll[i].text.substring(0, LCD_COLS - remaining));
     }
   }
+}
+
+// ── Typewriter / print-stream ──────────────────────────────────
+// Characters append at a cursor. At the end of a row we wrap to the
+// next row; after the last row we clear the display and restart at
+// (row 0, col 0). Control chars: '\r' home column, '\n' next row,
+// '\f' clear + home.
+
+void writeChar(char c) {
+  if (c == '\n') {
+    curRow++;
+    curCol = 0;
+    if (curRow >= LCD_ROWS) {
+      lcd.clear();
+      curRow = 0;
+    }
+    return;
+  }
+  if (c == '\r') {
+    curCol = 0;
+    return;
+  }
+  if (c == '\f') {
+    lcd.clear();
+    curRow = 0;
+    curCol = 0;
+    return;
+  }
+  if (curCol >= LCD_COLS) {
+    curCol = 0;
+    curRow++;
+    if (curRow >= LCD_ROWS) {
+      lcd.clear();
+      curRow = 0;
+    }
+  }
+  lcd.setCursor(curCol, curRow);
+  lcd.write(c);
+  curCol++;
+}
+
+void printText(const String &s) {
+  for (int i = 0; i < s.length(); i++) writeChar(s[i]);
+}
+
+void renderTypewriter() {
+  if (!typingActive) return;
+  unsigned long now = millis();
+  if (now - typeLast < typeSpeed) return;
+  typeLast = now;
+  if (typeBuf.length() == 0) {
+    typingActive = false;
+    return;
+  }
+  char c = typeBuf[0];
+  typeBuf.remove(0, 1);
+  writeChar(c);
+  if (typeBuf.length() == 0) typingActive = false;
 }
 
 // ── JSON response helper ───────────────────────────────────────────
@@ -262,6 +328,46 @@ void handleLcdScrollStop() {
   sendJson(200, json);
 }
 
+void handleLcdPrint() {
+  if (!server.hasArg("plain")) {
+    sendError(400, "missing body");
+    return;
+  }
+  String body = server.arg("plain");
+  String text = jsonExtractString(body, "text");
+  if (text.length() == 0) {
+    sendError(400, "missing text");
+    return;
+  }
+  bool clearFirst = jsonExtractInt(body, "clear", 0) == 1;
+  int speed = jsonExtractInt(body, "speed", 0);
+  if (speed < 0) speed = 0;
+  if (speed > 2000) speed = 2000;
+
+  stopScroll(0);
+  stopScroll(1);
+
+  if (clearFirst) {
+    lcd.clear();
+    curRow = 0;
+    curCol = 0;
+  }
+
+  if (speed == 0) {
+    printText(text);
+    sendJson(200, R"({"status":"ok"})");
+  } else {
+    typeBuf += text;
+    typingActive = true;
+    typeSpeed = speed;
+    typeLast = millis();
+    String json = "{\"status\":\"ok\",\"queued\":";
+    json += String(text.length());
+    json += "}";
+    sendJson(200, json);
+  }
+}
+
 void handleNotFound() {
   sendJson(404, R"({"error":"not found"})");
 }
@@ -326,6 +432,7 @@ void setup() {
   server.on("/api/v1/lcd/clear", HTTP_POST, handleLcdClear);
   server.on("/api/v1/lcd/scroll", HTTP_POST, handleLcdScrollStart);
   server.on("/api/v1/lcd/scroll/stop", HTTP_POST, handleLcdScrollStop);
+  server.on("/api/v1/lcd/print", HTTP_POST, handleLcdPrint);
   server.onNotFound(handleNotFound);
   server.begin();
   Serial.println("HTTP server started on port 80");
@@ -334,4 +441,5 @@ void setup() {
 void loop() {
   server.handleClient();
   renderScroll();
+  renderTypewriter();
 }

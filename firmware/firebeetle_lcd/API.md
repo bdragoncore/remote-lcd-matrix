@@ -92,6 +92,35 @@ Response:
 {"status":"ok", "line": 0}
 ```
 
+### POST /api/v1/lcd/print
+
+Typewriter / stream mode. Characters append at a cursor: fill row 0
+left-to-right, wrap to row 1, and after row 1 overflow the display
+is cleared and the cursor restarts at (row 0, col 0). Control chars:
+`\r` homes the column, `\n` moves to the next row, `\f` clears and
+homes. Any active scroll is stopped before printing.
+
+Request:
+```json
+{"text": "Hello world", "speed": 0, "clear": false}
+```
+
+- `text` — string to write (required, max 2000 chars).
+- `speed` — ms between characters for a typewriter effect
+  (default `0` = write immediately; max 2000).
+- `clear` — if `true`, clear the display and home the cursor
+  before printing.
+
+Response (immediate when `speed` is 0):
+```json
+{"status":"ok"}
+```
+
+Response (when `speed` > 0, queued for animated reveal):
+```json
+{"status":"ok", "queued": 11}
+```
+
 ---
 
 ## Response format

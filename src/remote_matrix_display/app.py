@@ -13,6 +13,7 @@ from remote_matrix_display.models import (
     HealthResponse,
     LcdLineRequest,
     LcdLineResponse,
+    LcdPrintRequest,
 )
 from remote_matrix_display.service import DisplayService
 from remote_matrix_display.storage import LcdStateStore
@@ -105,6 +106,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             updated_at=state["updated_at"],
             esp32_configured=bool(settings.esp32_base_url),
         )
+
+    @app.post("/api/v1/display/print")
+    async def print_display(req: LcdPrintRequest, request: Request):
+        token_checker(request)
+        svc: DisplayService = request.app.state.service
+        return await svc.print_text(req.text, req.speed, req.clear)
 
     @app.get("/api/v1/esp32/status")
     async def esp32_status(request: Request):

@@ -100,6 +100,24 @@ curl -X POST http://127.0.0.1:8000/api/v1/display/clear
 curl -X POST http://127.0.0.1:8000/api/v1/display/restore
 ```
 
+### Stream text (typewriter mode)
+
+Append characters at a cursor that wraps at the end of a row and,
+after the second row, clears and restarts at the top-left. Characters
+are written straight to the LCD (the persisted line-state model is not
+updated by this endpoint).
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/v1/display/print \
+  -H "Content-Type: application/json" \
+  -d '{"text":"Hello world","speed":60,"clear":true}'
+```
+
+- `text` — string to write (required).
+- `speed` — ms between characters for a typewriter reveal
+  (default `0` = write immediately).
+- `clear` — clear the display and home the cursor first.
+
 ### ESP32 status
 
 ```bash

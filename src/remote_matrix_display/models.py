@@ -24,6 +24,12 @@ class LcdLineResponse(BaseModel):
     esp32_configured: bool
 
 
+class LcdPrintRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=2000)
+    speed: int = Field(default=0, ge=0, le=2000)
+    clear: bool = False
+
+
 class Esp32Payload(BaseModel):
     line1: str
     line2: str

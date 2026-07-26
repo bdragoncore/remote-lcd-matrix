@@ -71,6 +71,22 @@ class TestDisplay:
         assert resp.status_code == 200
         assert resp.json()["line1"] == "Saved"
 
+    async def test_print_immediate(self, app):
+        transport = ASGITransport(app=app)
+        async with AsyncClient(transport=transport, base_url="http://test") as client:
+            resp = await client.post(
+                "/api/v1/display/print",
+                json={"text": "Hi", "clear": True},
+            )
+        assert resp.status_code == 200
+        assert resp.json()["status"] == "ok"
+
+    async def test_print_requires_text(self, app):
+        transport = ASGITransport(app=app)
+        async with AsyncClient(transport=transport, base_url="http://test") as client:
+            resp = await client.post("/api/v1/display/print", json={"speed": 50})
+        assert resp.status_code == 422
+
 
 class TestAuth:
     async def test_mutate_without_token(self, auth_app):

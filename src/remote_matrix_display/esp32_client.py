@@ -22,6 +22,12 @@ class Esp32Client:
         resp.raise_for_status()
         return resp.json()
 
+    async def print_text(self, text: str, speed: int = 0, clear: bool = False) -> dict:
+        payload = {"text": text, "speed": speed, "clear": 1 if clear else 0}
+        resp = await self._client.post("/api/v1/lcd/print", json=payload)
+        resp.raise_for_status()
+        return resp.json()
+
 
 class FakeEsp32Client:
     def __init__(self, base_url: str = "", timeout: float = 3.0) -> None:
@@ -39,3 +45,6 @@ class FakeEsp32Client:
 
     async def fetch_status(self) -> dict:
         return dict(self.status)
+
+    async def print_text(self, text: str, _speed: int = 0, _clear: bool = False) -> dict:
+        return {"status": "ok", "queued": len(text)}
