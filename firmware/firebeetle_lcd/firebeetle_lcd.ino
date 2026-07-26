@@ -305,7 +305,8 @@ void setup() {
   Serial.print("Connected. IP address: ");
   Serial.println(WiFi.localIP());
 
-  if (!MDNS.begin("matrix-lcd")) {
+  bool mdnsOk = MDNS.begin("matrix-lcd");
+  if (!mdnsOk) {
     Serial.println("mDNS failed");
   } else {
     MDNS.addService("http", "tcp", 80);
@@ -314,6 +315,8 @@ void setup() {
 
   lcd.clear();
   lcd.setCursor(0, 0);
+  lcd.print(mdnsOk ? "matrix-lcd.local" : "mDNS failed");
+  lcd.setCursor(0, 1);
   lcd.print(WiFi.localIP());
 
   server.on("/health", HTTP_GET, handleHealth);
