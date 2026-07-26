@@ -1,0 +1,14 @@
+target-version = "py312"
+line-length = 100
+exclude = [".data"]
+
+[lint]
+select = ["E", "F", "I", "W", "UP", "N", "B", "SIM", "ARG", "C4", "EM"]
+
+[lint.per-file-ignores]
+"tests/*.py" = ["ARG001"]
+
+[format]
+quote-style = "double"
+indent-style = "space"
+line-ending = "lf"

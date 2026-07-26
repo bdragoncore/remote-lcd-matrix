@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.venv/
+.uv/
+.data/
+.env
+secrets.h
+firmware/.pio/
+*.swp
+*.swo
+.DS_Store
