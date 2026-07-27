@@ -374,13 +374,39 @@ void handleNotFound() {
 
 // ── Setup & Loop ───────────────────────────────────────────────────
 
+void forceLcdPinsLow() {
+  // Force all LCD control/data pins LOW before library init to discharge
+  // any floating/glitched state from a dirty power-down.
+  pinMode(LCD_RS, OUTPUT);
+  pinMode(LCD_E, OUTPUT);
+  pinMode(LCD_D4, OUTPUT);
+  pinMode(LCD_D5, OUTPUT);
+  pinMode(LCD_D6, OUTPUT);
+  pinMode(LCD_D7, OUTPUT);
+  digitalWrite(LCD_RS, LOW);
+  digitalWrite(LCD_E, LOW);
+  digitalWrite(LCD_D4, LOW);
+  digitalWrite(LCD_D5, LOW);
+  digitalWrite(LCD_D6, LOW);
+  digitalWrite(LCD_D7, LOW);
+  delay(100);  // let the LCD settle
+}
+
 void setup() {
   Serial.begin(115200);
-  delay(500);
+  delay(2000);
   Serial.println();
   Serial.println("FireBeetle LCD starting...");
 
+  // Long power-on delay to let the LCD module stabilize after a glitchy
+  // power cycle — the HD44780 needs its VCC rail clean before init.
+  forceLcdPinsLow();
+
   lcd.begin(LCD_COLS, LCD_ROWS);
+  delay(50);
+  lcd.clear();        // extra-clear after init to flush DDRAM
+  delay(5);
+
   lcd.setCursor(6, 0);
   lcd.print("Dragon!");
   lcd.setCursor(7, 1);
